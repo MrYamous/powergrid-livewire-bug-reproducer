@@ -6,9 +6,11 @@ use App\Models\Dish;
 use Illuminate\Database\Eloquent\Builder;
 use PowerComponents\LivewirePowerGrid\Column;
 
+use PowerComponents\LivewirePowerGrid\Components\SetUp\Exportable;
 use PowerComponents\LivewirePowerGrid\Facades\PowerGrid;
 use PowerComponents\LivewirePowerGrid\PowerGridComponent;
 use PowerComponents\LivewirePowerGrid\PowerGridFields;
+use PowerComponents\LivewirePowerGrid\Traits\WithExport;
 
 class DatasourceJoinTable extends PowerGridComponent
 {
@@ -18,9 +20,15 @@ class DatasourceJoinTable extends PowerGridComponent
 
     public string $primaryKey = 'dishes.id';
 
+    use WithExport;
+
     public function setUp(): array
     {
         return [
+            PowerGrid::exportable('export')
+                ->striped()
+                ->type(Exportable::TYPE_XLS, Exportable::TYPE_CSV),
+
             PowerGrid::header()
                 ->showSearchInput(),
 
@@ -35,7 +43,8 @@ class DatasourceJoinTable extends PowerGridComponent
             ->join('categories as newCategories', function ($categories) {
                 $categories->on('dishes.category_id', '=', 'newCategories.id');
             })
-            ->select('dishes.*', 'newCategories.name as category_name');
+            ->select('dishes.*', 'newCategories.name as category_name')
+            ->selectRaw('CONCAT (dishes.price, " ", dishes.calories) as custom');
     }
 
     public function fields(): PowerGridFields
@@ -44,7 +53,8 @@ class DatasourceJoinTable extends PowerGridComponent
             ->add('id')
             ->add('category')
             ->add('name')
-            ->add('category_name');
+            ->add('category_name')
+            ->add('custom');
     }
 
     public function columns(): array
@@ -60,6 +70,9 @@ class DatasourceJoinTable extends PowerGridComponent
 
             Column::make('Category', 'category_name', 'newCategories.name')
                 ->searchable()
+                ->sortable(),
+
+            Column::make('Custom', 'custom')
                 ->sortable(),
         ];
     }
